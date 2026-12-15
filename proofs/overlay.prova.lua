@@ -5,9 +5,10 @@
 --- archetype renders from — never from this file. That is the point: all six language overlays are
 --- held to one bar, and no one of them can quietly define its own.
 ---
---- Nothing here builds or boots. An overlay generates no project, so there is no code to compile
---- and no service to probe; the suite renders and inspects, and a runner needs prova and nothing
---- else (E7). What it holds instead are the seams a retrofit actually breaks on: writing project
+--- An overlay generates no project, so there is no code of its own to compile; the suite renders and
+--- inspects — and, since E8 (YP6M-4395), builds and boots the production image over fixture apps
+--- from the standards package, so a runner needs prova and Docker (E7). What it holds instead are
+--- the seams a retrofit actually breaks on: writing project
 --- scaffolding into someone else's repo, clobbering the application's own files, and CI/CD
 --- artifacts that disagree with each other about the image name.
 ---
@@ -60,9 +61,11 @@ for i, v in ipairs(VARIANTS) do
   }
 end
 
-for _, overlay in ipairs(specs) do
+local projects = {}
+for i, overlay in ipairs(specs) do
+  projects[i] = p6m.empty.render(overlay)
   prova.group(overlay.label, { tags = { "standards" } }, function(g)
-    p6m.empty.standards.rendering(g, p6m.empty.render(overlay), overlay)
+    p6m.empty.standards.rendering(g, projects[i], overlay)
   end)
 end
 
@@ -72,6 +75,12 @@ prova.group("rust-empty: the archetype itself", { tags = { "standards" } }, func
 
   -- S1c: the fleet's layout vocabulary, declared and pinned.
   p6m.standards.layout(g, "overlay")
+
+  -- E8 (YP6M-4395): nothing copied out of the builder's /usr/local, local and prd one build, and
+  -- the rendered image builds and boots over the standards package's Rust fixture apps (a
+  -- default-shaped one and a divergent one) — not just the text of the answers reaching the
+  -- Dockerfile, which is all E1b could see.
+  p6m.empty.standards.container_build(g, projects[1], specs[1])
 end)
 
 -- E7's released-tag bar, as the `p6m-pin` reminder: DUE while the manifest pins `dev` (the
