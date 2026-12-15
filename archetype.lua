@@ -56,7 +56,9 @@ context:page({ title = "Container Build", key = "container_build",
                    .. "it did not generate, so it cannot assume the layout (E1b)." }, function(ctx)
     ctx:prompt_text("Build Command:", "build_command", {
         default = "cargo build --release",
-        help    = "Built inside the builder image, from the repo root.",
+        help    = "Built inside the builder image, from the repo root. The image sets CARGO_TARGET_DIR "
+            .. "and CARGO_INSTALL_ROOT, so `cargo build` (any profile) and `cargo install` both land "
+            .. "where the image looks; don't pass --target-dir or --root.",
     })
 
     -- Asked OPTIONAL and derived after: a default computed from the application name cannot be
@@ -65,7 +67,8 @@ context:page({ title = "Container Build", key = "container_build",
     ctx:prompt_text("Runtime Artifact:", "runtime_artifact", {
         optional    = true,
         placeholder = "billing-service",
-        help        = "Name of the release binary in target/release/ that the image should run. "
+        help        = "Name of the binary the build produces (a `[[bin]]` name) that the image should "
+            .. "run. The image build fails naming this answer if the build didn't produce it. "
             .. "Leave blank to use the application name.",
     })
     if ctx:get("runtime_artifact") == nil or ctx:get("runtime_artifact") == "" then
